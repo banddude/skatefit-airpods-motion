@@ -92,14 +92,16 @@ final class RunnerEnhancementTests: XCTestCase {
         var steps = 0
         while game.checkpointDistance == 0 && !game.gameOver && steps < 15000 {
             let d = game.distance
-            let obstacle = game.course.features.first {
-                $0.kind.isHazard && $0.at > d - 0.3 && $0.at < d + 7
+            var manual = false
+            var nose = false
+            for obstacle in game.course.features where obstacle.kind.isHazard && obstacle.at < d + 7 && obstacle.end > d - 1 {
+                if obstacle.kind == .gap || obstacle.kind == .barrier {
+                    manual = manual || (d >= obstacle.at - 1.3 && d <= obstacle.end + 0.4)
+                } else if obstacle.kind == .overhead || obstacle.kind == .pulseGate {
+                    nose = nose || (d >= obstacle.at - 0.9 && d <= obstacle.end + 0.4)
+                }
             }
-            let manual = obstacle?.kind == .gap || obstacle?.kind == .barrier
-            let nose = obstacle?.kind == .overhead || obstacle?.kind == .pulseGate
-            game.advance(dt: 1.0 / 120, input: RunnerInput(
-                manual: manual && d >= (obstacle?.at ?? 0) - 1.3,
-                noseManual: nose && d >= (obstacle?.at ?? 0) - 0.9))
+            game.advance(dt: 1.0 / 120, input: RunnerInput(manual: manual, noseManual: nose))
             steps += 1
         }
         XCTAssertGreaterThan(game.checkpointDistance, 0)
